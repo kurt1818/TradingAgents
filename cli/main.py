@@ -506,7 +506,7 @@ def get_user_selections():
     console.print(
         create_question_box(
             "Step 1: Ticker Symbol",
-            "Enter the exact ticker symbol to analyze, including exchange suffix when needed (examples: SPY, CNC.TO, 7203.T, 0700.HK)",
+            "Enter the exact ticker symbol to analyze, including exchange suffix when needed (examples: SPY, 600519.SS, 000001.SZ, CNC.TO, 7203.T, 0700.HK, 贵州茅台)",
             "SPY",
         )
     )
@@ -616,7 +616,7 @@ def get_user_selections():
 
 
 def get_ticker():
-    """Get ticker symbol from user input, preserving exchange suffixes."""
+    """Get ticker symbol from user input, resolving Chinese names and preserving exchange suffixes."""
     # typer.prompt strips trailing dot-suffixes on some shells (e.g. 000404.SH
     # collapses to 000404). questionary.text reads the raw line.
     ticker = questionary.text(
@@ -628,14 +628,32 @@ def get_ticker():
                 and len(value.strip()) <= 32
             )
         )
-        or "Please enter a valid ticker symbol, e.g. AAPL, 000404.SZ, 0700.HK.",
+        or "Please enter a valid ticker symbol, e.g. AAPL, 000404.SZ, 0700.HK, 贵州茅台.",
     ).ask()
 
     if ticker is None:
         console.print("\n[red]No ticker symbol provided. Exiting...[/red]")
         raise typer.Exit(1)
 
-    return (ticker.strip() or "SPY").upper()
+    raw = ticker.strip() or "SPY"
+
+    # Resolve Chinese stock names
+    from tradingagents.dataflows.akshare_data import _is_chinese_name, resolve_ticker_name
+    if _is_chinese_name(raw):
+        try:
+            resolved = resolve_ticker_name(raw)
+            console.print(f"[green]Resolved: {raw} -> {resolved}[/green]")
+            confirmed = typer.prompt("Confirm?", default="Y").strip().upper()
+            if confirmed in ("Y", "YES", ""):
+                return resolved
+            else:
+                console.print("[yellow]Please re-enter the ticker.[/yellow]")
+                return get_ticker()
+        except ValueError as e:
+            console.print(f"[red]{e}[/red]")
+            return get_ticker()
+
+    return raw.upper()
 
 
 def get_analysis_date():
