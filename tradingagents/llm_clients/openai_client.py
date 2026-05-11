@@ -1,6 +1,8 @@
 import os
+from pathlib import Path
 from typing import Any, Optional
 
+from dotenv import dotenv_values
 from langchain_core.messages import AIMessage
 from langchain_openai import ChatOpenAI
 
@@ -124,6 +126,42 @@ _PROVIDER_CONFIG = {
 }
 
 
+def _repo_env_path() -> Path:
+    return Path(__file__).resolve().parents[2] / ".env"
+
+
+def _dotenv_candidates() -> list[Path]:
+    """Candidate dotenv files, ordered from local runtime to package checkout."""
+    candidates = [
+        Path.cwd() / ".env",
+        Path.home() / ".env",
+        _repo_env_path(),
+    ]
+    seen = set()
+    unique = []
+    for path in candidates:
+        try:
+            resolved = path.resolve()
+        except OSError:
+            resolved = path
+        if resolved in seen:
+            continue
+        seen.add(resolved)
+        unique.append(path)
+    return unique
+
+
+def _provider_api_key(api_key_env: str) -> Optional[str]:
+    """Return provider key, preferring local dotenv files over stale shells."""
+    for env_path in _dotenv_candidates():
+        if not env_path.exists():
+            continue
+        env_value = dotenv_values(env_path).get(api_key_env)
+        if env_value:
+            return env_value
+    return os.environ.get(api_key_env)
+
+
 class OpenAIClient(BaseLLMClient):
     """Client for OpenAI, Ollama, OpenRouter, and xAI providers.
 
@@ -155,7 +193,7 @@ class OpenAIClient(BaseLLMClient):
             default_base, api_key_env = _PROVIDER_CONFIG[self.provider]
             llm_kwargs["base_url"] = self.base_url or default_base
             if api_key_env:
-                api_key = os.environ.get(api_key_env)
+                api_key = _provider_api_key(api_key_env)
                 if api_key:
                     llm_kwargs["api_key"] = api_key
             else:
