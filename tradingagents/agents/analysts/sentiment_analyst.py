@@ -24,6 +24,7 @@ from datetime import datetime, timedelta
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from tradingagents.agents.utils.agent_utils import (
     build_instrument_context,
+    get_evidence_discipline_instruction,
     get_language_instruction,
     get_news,
 )
@@ -158,6 +159,8 @@ Produce a sentiment report covering, in order:
 3. **Divergences, alignments, and key narratives** across sources.
 4. **Catalysts and risks** surfaced by the data.
 5. **Markdown table** at the end summarizing key sentiment signals, their direction, source, and supporting evidence.
+
+{get_evidence_discipline_instruction("Social/Sentiment Analyst")}
 
 {get_language_instruction()}"""
 

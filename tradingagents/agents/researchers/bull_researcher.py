@@ -1,6 +1,9 @@
 from tradingagents.agents.utils.agent_utils import get_language_instruction
 
 
+from tradingagents.agents.utils.agent_utils import get_evidence_discipline_instruction
+
+
 def create_bull_researcher(llm):
     def bull_node(state) -> dict:
         investment_debate_state = state["investment_debate_state"]
@@ -30,6 +33,12 @@ Company fundamentals report: {fundamentals_report}
 Conversation history of the debate: {history}
 Last bear argument: {current_response}
 Use this information to deliver a compelling bull argument, refute the bear's concerns, and engage in a dynamic debate that demonstrates the strengths of the bull position.
+
+{get_evidence_discipline_instruction("Bull Analyst")}
+
+Bull-specific discipline:
+- You may advocate a Buy/Overweight thesis when the evidence is strong, but each major upside claim must cite the report data that supports it.
+- If a positive catalyst is inferred from a competitor or sector trend, label it as an inference and explain what direct evidence would confirm it.
 """ + get_language_instruction()
 
         response = llm.invoke(prompt)
